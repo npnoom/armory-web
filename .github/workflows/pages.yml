@@ -4,6 +4,7 @@ on:
     paths: ['web.zip']
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
   pages: write
   id-token: write
@@ -11,23 +12,27 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.dep.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - name: Unzip web.zip
         run: |
           mkdir _site
           unzip -q web.zip -d _site
-          # ถ้าไฟล์อยู่ในโฟลเดอร์ชั้นเดียว ให้ยกขึ้นมา
           if [ ! -f _site/index.html ] && [ "$(ls _site | wc -l)" = "1" ]; then mv _site/*/* _site/ 2>/dev/null || true; fi
           test -f _site/index.html
+          ls -la _site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.dep.outputs.page_url }}
+    steps:
       - id: dep
         uses: actions/deploy-pages@v4
